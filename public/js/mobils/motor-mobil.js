@@ -2,9 +2,9 @@
 import * as P from '../core/participants.js';
 import * as I from '../core/inventari.js';
 import { classificacio, aplica } from '../core/puntuacio.js';
-import { actual } from '../core/progres.js';
+import { actual, rondesM } from '../core/progres.js';
 import { regal } from '../core/regals.js';
-import { titol, OBJECTES, RONDES_M, nomBaix } from '../data/mon.js';
+import { titol, OBJECTES, nomBaix } from '../data/mon.js';
 import { versDe } from '../data/familia.js';
 import { JOCS } from '../games/index.js';
 import { frases } from '../games/rapid.js';
@@ -19,7 +19,7 @@ export const ambMobils = Motor => {
   Object.assign(Motor.prototype, {
     connectat(id) { return !!this.S.mobils?.con[id]; },
     jugTok(tok) { const M = this.S.mobils, id = M && Object.keys(M.tok).find(k => M.tok[k] === tok); return id && this.jug(id); },
-    a_obreSala({ codi, clau }) { const S = this.S; S.fase = 'sala'; S.mobils = { codi, clau, tok: {}, con: {}, fet: {} }; S.jugadors = []; P.posaFamilia(S); },
+    a_obreSala({ codi, clau }) { const S = this.S; S.fase = 'sala'; S.mobils = { codi, clau, tok: {}, con: {}, fet: {} }; S.jugadors = []; P.posaFamilia(S, S.cfg.noms); },
     a_tancaSala() { const S = this.S; S.mobils = null; S.fase = 'inici'; S.jugadors = []; },
     a_presencia({ tok, on, tots }) { const M = this.S.mobils; if (!M) return false; if (tots) { for (const k in M.tok) M.con[k] = tots.includes(M.tok[k]); } else { const j = this.jugTok(tok); if (!j) return false; M.con[j.id] = on; } this.comprova(); },
     /** Missatge d'un mòbil. `tok` identifica l'aparell: només pot actuar en nom del seu jugador. */
@@ -27,7 +27,8 @@ export const ambMobils = Motor => {
       const S = this.S, M = S.mobils; if (!M || !m || typeof m !== 'object') return false; const j = this.jugTok(tok), d = m.d && typeof m.d === 'object' ? m.d : {};
       if (m.t === 'soc') { // tria qui és
         if (j) return false; let x = d.id && this.jug(d.id);
-        if (!x && d.nom && S.fase === 'sala') { const nom = String(d.nom).trim().slice(0, 16); if (!nom || S.jugadors.some(y => norma(y.nom) === norma(nom)) || !(x = P.afigPendent(S, { nom }))) return false; }
+        if (!(x && M.tok[x.id]) && Object.keys(M.tok).length >= S.cfg.places) return false; // ja no queden places
+        if (!x && d.nom && S.fase === 'sala') { if (S.jugadors.length >= P.MAX_JUGADORS) { const i = S.jugadors.map(y => !M.tok[y.id]).lastIndexOf(true); if (i >= 0) S.jugadors.splice(i, 1); } const nom = String(d.nom).trim().slice(0, 16); if (!nom || S.jugadors.some(y => norma(y.nom) === norma(nom)) || !(x = P.afigPendent(S, { nom }))) return false; }
         if (!x || (M.tok[x.id] && M.con[x.id])) return false; M.tok[x.id] = tok; M.con[x.id] = true; return;
       }
       if (!j) return false;
@@ -49,7 +50,7 @@ export const ambMobils = Motor => {
     // ── Rondes simultànies ──
     apostesM() { const S = this.S; S.congelat = classificacio(S); S.apostes = {}; S.fase = 'apostes'; },
     a_tancaApostes() { const S = this.S; if (S.fase !== 'apostes' || !S.mobils) return false; S.jugadors.forEach(j => { S.apostes[j.id] ??= Math.min(j.punts, Math.round(this.topAposta(j) / 4)); }); this.novaRonda(0); },
-    rondesDe: t => RONDES_M[t.id] || 1,
+    rondesDe(t) { return rondesM(this.S, t.id); },
     novaRonda(k) {
       const S = this.S, t = actual(S), base = this.creaRepte(t, { id: '-', nivell: 'normal' }, k), n = Date.now(); if (base.joc === 'rapid') base.llista = frases(this, 34);
       const reptes = {}; for (const j of S.jugadors) {
@@ -114,7 +115,7 @@ export const ambMobils = Motor => {
     // ── Què veu cada mòbil ──
     vistaDe(tok) {
       const S = this.S, M = S.mobils; if (!M) return { p: 'tancada' }; const j = this.jugTok(tok);
-      if (!j) return { p: 'qui', noms: S.jugadors.filter(x => !(M.tok[x.id] && M.con[x.id])).map(x => ({ id: x.id, nom: x.nom, ocupat: !!M.tok[x.id] })), nou: S.fase === 'sala' && S.jugadors.length < P.MAX_JUGADORS };
+      if (!j) { const ple = Object.keys(M.tok).length >= S.cfg.places; return { p: 'qui', noms: S.jugadors.filter(x => M.tok[x.id] ? !M.con[x.id] : !ple).map(x => ({ id: x.id, nom: x.nom, ocupat: !!M.tok[x.id] })), nou: S.fase === 'sala' && !ple }; }
       const cl = S.congelat || classificacio(S), jo = { id: j.id, nom: j.nom, avatar: j.avatar, faccio: j.faccio, punts: j.punts, pos: cl.find(x => x.id === j.id)?.pos, objectes: j.objectes, pend: j.pend || [], g: j.g, nivell: j.nivell }, v = { p: 'espera', jo, pausa: S.pausa }, t = S.ruta.length ? actual(S) : null;
       const diu = (a, b = '') => { v.a = a; v.b = b; return v; };
       switch (S.fase) {

@@ -26,7 +26,7 @@ export function edita(S, id, d) {
 /** Participant nou: només té nom, la resta l'ha de triar */
 export function afigPendent(S, d) { const j = afig(S, d); if (j) j.pend = [...TRIABLES]; return j; }
 /** De la família només venen posats els noms */
-export function posaFamilia(S) { FAMILIA.forEach(f => { const j = afigPendent(S, { nom: f.nom }); if (j) j.clau = f.clau; }); }
+export function posaFamilia(S, noms = FAMILIA.map(f => f.nom)) { noms.map(n => String(n || '').trim()).filter((n, i, l) => n && l.indexOf(n) === i).forEach(nom => { const j = afigPendent(S, { nom }), f = FAMILIA.find(x => x.nom.toLowerCase() === nom.toLowerCase()); if (j && f) j.clau = f.clau; }); }
 /** Si es comença sense haver triat avatar, se'n dona un de lliure */
 export function completa(S) { S.jugadors.forEach(j => { if (j.pend?.includes('avatar') && S.jugadors.some(x => x !== j && !x.pend?.includes('avatar') && x.avatar === j.avatar)) j.avatar = AVATARS.find(a => !S.jugadors.some(x => x.avatar === a.id))?.id || j.avatar; if (j.pend) j.pend = []; }); }
 export const DEMO = [['Aina', 'elfa', 'rivendell'], ['Pau', 'nan', 'erebor'], ['Mar', 'guerrera', 'nord'], ['Vicent', 'mag', 'istari'], ['Carme', 'hobbita', 'comarca']];

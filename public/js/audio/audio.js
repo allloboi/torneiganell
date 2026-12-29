@@ -40,9 +40,11 @@ export class Audio {
   async recarregaPropies() { if (!this.llest) { this.jaPropies = null; this.propies.clear(); return; } const v = this.volen, ant = this.propies; this.propies = new Map(); this.jaPropies = null; await this.carregaPropies(); if (this.volen === v && v && (ant.get(v)?.nom !== this.propies.get(v)?.nom || ant.get(v)?.inici !== this.propies.get(v)?.inici)) { this.volen = null; if (this.act?.el) this.act.font = null; this.musica(v, 0.6); } }
   /** Música publicada amb el joc: carpeta musica/ + musica.json (moment → fitxer i segon d'inici) */
   async llistaWeb() {
-    if (this.web.size || !location.protocol.startsWith('http')) return;
-    try { const r = await fetch('musica/musica.json', { cache: 'no-cache' }); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return; const l = await r.json(); for (const [k, v] of Object.entries(l)) { const f = typeof v === 'string' ? v : v?.fitxer; if (PECES[k] && f) this.web.set(k, { nom: f, inici: +v.inici || 0 }); } } catch { /* sense carpeta de música */ }
+    this.base ||= new Map(); if (this.base.size || !location.protocol.startsWith('http')) return;
+    try { const r = await fetch('musica/musica.json', { cache: 'no-cache' }); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return; const l = await r.json(); for (const [k, v] of Object.entries(l)) { const f = typeof v === 'string' ? v : v?.fitxer; if (PECES[k] && f) this.base.set(k, { nom: f, inici: +v.inici || 0 }); } } catch { /* sense carpeta de música */ } this.aplicaTria();
   }
+  /** Fitxer i segon triats en l'Admin per a cada moment (cfg.musica) */
+  aplicaTria(m = this.triada || {}) { this.triada = m; if (!this.base) return; for (const k of Object.keys(PECES)) { const b = this.base.get(k), q = m[k], nom = q?.f || b?.nom, inici = q && q.i !== undefined ? +q.i || 0 : b?.inici || 0, a = this.web.get(k); if (!nom) { this.web.delete(k); continue; } if (a && a.nom === nom && a.inici === inici) continue; this.web.set(k, { nom, inici }); if (this.volen === k && this.act) { this.volen = null; this.act.font = null; this.musica(k, 0.6); } } }
   /** Baixa el fitxer sencer (Safari no reproduïx bé si el servidor no servix trossos).  */
   deWeb(k) {
     const x = this.web.get(k); if (!x) return Promise.resolve(null);

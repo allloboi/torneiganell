@@ -1,8 +1,8 @@
 // Connexió WebSocket amb reconnexió automàtica
 export class Xarxa {
-  constructor(sala, rol, id, on) { Object.assign(this, { sala, rol, id, on, cua: [], intents: 0, viu: true }); this.obri(); this.v = () => { if (!document.hidden) this.desperta(); }; document.addEventListener('visibilitychange', this.v); addEventListener('online', this.v); this.b = setInterval(() => this.batega(), 8000); }
+  constructor(sala, rol, id, on, ruta) { Object.assign(this, { sala, rol, id, on, ruta, cua: [], intents: 0, viu: true }); this.obri(); this.v = () => { if (!document.hidden) this.desperta(); }; document.addEventListener('visibilitychange', this.v); addEventListener('online', this.v); this.b = setInterval(() => this.batega(), 8000); }
   obri() {
-    if (!this.viu) return; clearTimeout(this.t); const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/sala/${this.sala}?rol=${this.rol}&id=${this.id}`); let fi = false;
+    if (!this.viu) return; clearTimeout(this.t); const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${this.ruta || `/api/sala/${this.sala}?rol=${this.rol}&id=${this.id}`}`); let fi = false;
     w.onopen = () => { if (this.ws !== w) return; this.intents = 0; this.pong = Date.now(); this.on('obert'); this.cua.splice(0).forEach(m => w.send(m)); };
     w.onmessage = e => { if (this.ws !== w) return; this.pong = Date.now(); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'error') { fi = true; this.para(); } this.on(m.t, m.d, m.de); };
     w.onclose = e => { if (this.ws !== w || fi) return; this.on('tancat', e.code); if (e.code === 4001) { this.para(); this.on('substituit'); return; } this.t = setTimeout(() => this.obri(), Math.min(6000, 400 * 2 ** this.intents++)); };

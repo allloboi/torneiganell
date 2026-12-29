@@ -19,7 +19,7 @@ const inici = {
   escena: 'portada', trans: 'boira', part: 'espurnes', musica: 'inici',
   munta(el, S, api) {
     el.innerHTML = `<div class="edicio">${EDICIO}</div><div class="raigs"></div><canvas class="anell3d" width="720" height="720"></canvas><h1 class="titol">${[...'EL TORNEIG'].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}<br>${[..."DE L'ANELL"].map((c, i) => `<span style="--i:${i + 9}">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</h1><p class="sub">El dia de Reis a la Terra Mitjana: tres premis, una corona</p><div class="comenca"><button class="bt gran mob" hidden>Jugar amb mòbils</button><button class="bt gran una" data-a="seguent">Començar l'aventura</button></div>`;
-    api.servidor().then(si => { if (!si || !el.isConnected) return; const m = $('.mob', el), u = $('.una', el); m.hidden = false; m.onclick = () => { api.so('clic'); api.creaSala(); }; u.textContent = 'En esta pantalla'; u.className = 'bt sec una'; });
+    api.servidor().then(si => { if (!si || !el.isConnected) return; const m = $('.mob', el), u = $('.una', el); m.hidden = false; m.textContent = 'Obrir la partida'; m.onclick = () => { api.so('clic'); api.creaSala(); }; const a = nou('<button class="bt sec una">Ajustos</button>'); a.onclick = () => { api.so('clic'); api.ajustos(); }; u.replaceWith(a); });
     const a = creaAnell($('.anell3d', el)); return { update() {}, destrueix() { a.para(); } };
   },
 };

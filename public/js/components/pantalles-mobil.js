@@ -5,7 +5,7 @@ import { LOCALS } from '../mobils/motor-mobil.js';
 import { quiz, LL } from '../games/quiz.js';
 import { JOCS } from '../games/index.js';
 import { actual } from '../core/progres.js';
-import { pendent, MAX_JUGADORS } from '../core/participants.js';
+import { pendent } from '../core/participants.js';
 import { BENVINGUDA } from '../data/familia.js';
 import { DIF } from '../data/preguntes.js';
 import { esc, $, $$, compta } from '../utils/utils.js';
@@ -19,10 +19,11 @@ export const sala = {
     el.innerHTML = `<div class="sala-e"><h1>Qui s'atreveix a fer el viatge?</h1><p class="vers">${BENVINGUDA.map(esc).join('<br>')}</p><div class="sala-j"></div></div><div class="sala-q"><svg viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges"><path d="M-3-3h${n + 6}v${n + 6}h-${n + 6}z" fill="#f7ebcd"/><path d="${d}" fill="#1c1006"/></svg><p>Escaneja el codi amb el teu mòbil</p><p class="url">o entra en <b>${esc(location.host)}/jugador</b></p><p class="codi">${S.mobils.codi}</p></div><div class="cfg-peu"><p class="nota"></p><button class="bt sec" data-a="tancaSala" data-conf="Tancar la sala i tornar a l'inici?">Tornar</button><button class="bt gran com">Començar el torneig</button></div>`;
     const up = S => {
       const M = S.mobils, st = j => !M.tok[j.id] ? ['lliure', 'Esperant…'] : !M.con[j.id] ? ['caigut', 'Desconnectat'] : M.fet[j.id] ? ['llest', 'A punt!'] : ['fent', 'Triant personatge…'], ok = S.jugadors.filter(j => M.tok[j.id] && M.fet[j.id]).length, conn = S.jugadors.filter(j => M.con[j.id]).length;
-      const h = S.jugadors.map(j => { const [c, t] = st(j); return `<div class="sj ${c}">${incog(j)}<strong>${esc(j.nom)}</strong><small>${t}</small></div>`; }).join('') + (S.jugadors.length < MAX_JUGADORS ? '<div class="sj mes-m"><div class="buit-m">+</div><strong>Més gent?</strong><small>Que escanege el codi</small></div>' : ''), c = $('.sala-j', el); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
-      $('.nota', el).textContent = api.xarxa() !== 'dins' ? 'Connectant amb el servidor…' : ok < 2 ? `${conn} ${conn === 1 ? 'mòbil connectat' : 'mòbils connectats'}. Calen almenys dos jugadors a punt.` : `${ok} jugadors a punt.`; $('.com', el).disabled = ok < 2;
+      const n = S.cfg.places, pres = S.jugadors.filter(j => M.tok[j.id]), lliu = S.jugadors.filter(j => !M.tok[j.id]), mostr = pres.length + lliu.length <= n ? S.jugadors : pres, buits = Math.max(0, n - mostr.length);
+      const h = mostr.map(j => { const [c, t] = st(j); return `<div class="sj ${c}">${incog(j)}<strong>${esc(j.nom)}</strong><small>${t}</small></div>`; }).join('') + '<div class="sj mes-m"><div class="buit-m">+</div><strong>Lloc lliure</strong><small>Escaneja el codi</small></div>'.repeat(buits), c = $('.sala-j', el); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
+      $('.nota', el).textContent = api.xarxa() !== 'dins' ? 'Connectant amb el servidor…' : ok < 2 ? `${conn} ${conn === 1 ? 'mòbil connectat' : 'mòbils connectats'}. Calen almenys dos participants a punt.` : `${ok} de ${n} participants a punt.`; $('.com', el).disabled = ok < 2;
     };
-    $('.com', el).onclick = async () => { const S = api.S(), f = S.jugadors.filter(j => !S.mobils.tok[j.id] || !S.mobils.fet[j.id]).map(j => j.nom); if (!f.length || await api.confirma(`Encara no estan a punt: ${f.join(', ')}. Començar sense ells?`)) { api.so('clic'); api.fes('iniciarMobils'); } };
+    $('.com', el).onclick = async () => { const S = api.S(), M = S.mobils, ok = S.jugadors.filter(j => M.tok[j.id] && M.fet[j.id]).length, f = ok >= S.cfg.places ? [] : S.jugadors.filter(j => !M.tok[j.id] || !M.fet[j.id]).map(j => j.nom); if (ok >= S.cfg.places || await api.confirma(f.length ? `Encara no estan a punt: ${f.join(', ')}. Començar sense ells?` : `Només en són ${ok} de ${S.cfg.places}. Començar igualment?`)) { api.so('clic'); api.fes('iniciarMobils'); } };
     up(S); return { update: up };
   },
 };

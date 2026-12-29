@@ -2,7 +2,7 @@
 
 Joc de Reis per a la tele, amb els mòbils dels participants com a comandament.
 
-- `public/` · la web: `index.html` (tele), `jugador.html` (mòbils), `musica/` (la teua música)
+- `public/` · la web: `index.html` (tele), `admin.html` (PC), `jugador.html` (mòbils), `antic/` (versió per a teles amb navegador antic), `musica/` (la teua música)
 - `src/worker.js` · el servidor que connecta els mòbils amb la tele
 - `wrangler.jsonc` · la configuració de Cloudflare. No canvies el nom `torneig-anell`, o canvia'l també en Cloudflare
 
@@ -30,20 +30,29 @@ Comprovació: `…/api/salut` ha de respondre `{"ok":true,…}`.
 
 Després, cada canvi que puges a GitHub es publica sol.
 
-## 3. El dia de Reis
+## 3. Tres entrades
 
-1. Obri l'adreça en l'iPhone, en horitzontal, i projecta'l a la tele.
-2. La primera vegada, toca el cadenat, crea el PIN i tria etapes, música i regals.
-3. Prem **Jugar amb mòbils**. Ix un QR i un codi de quatre lletres.
-4. Cada participant escaneja el QR, tria el seu nom i el seu personatge i prem **Sóc jo!**
-5. Prem **Començar el torneig**. A partir d'ací tu només prems **Continuar**.
+| Qui | On | Què fa |
+|---|---|---|
+| Admin | PC, `/admin` | Tot: noms, etapes, rondes, preguntes, punts, regals, música. També dirigix la partida |
+| Tele | navegador de la tele, `/` | Mostra el joc. En «Ajustos»: participants, etapes i regals |
+| Participants | mòbil, amb el QR | Trien nom i personatge, i responen |
 
-- Tots responen alhora. Quan han respost tots, o s'acaba el temps, la tele mostra què ha dit cada u.
-- Els mòbils no han d'estar en la mateixa wifi: poden usar dades. El teu iPhone també necessita internet.
-- Si un mòbil es queda sense bateria, obri l'adreça en un altre i tria el mateix nom: conserva els punts.
+La primera vegada, entra en `/admin` i **crea el PIN**: és el mateix per a la tele. Fes-ho de seguida després de publicar, perquè el crea qui entra primer.
+Si l'oblides, canvia el número de `REINICIA_PIN` en `wrangler.jsonc` i puja-ho.
+
+## 4. El dia de Reis
+
+1. En la tele: obri l'adreça, prem **Entrar** i escriu el PIN. Després, **Obrir la partida**.
+2. Cada participant escaneja el QR i crea el seu personatge.
+3. Prem **Començar el torneig** i, a partir d'ací, **Continuar**. Es pot fer amb el comandament o des de l'Admin.
+
+- Si un mòbil es queda sense bateria, entra des d'un altre i tria el mateix nom: conserva els punts.
 - Si falla la connexió de la tele, el rellotge es para i continua en tornar.
-- Pla B: **En esta pantalla** juga amb un sol dispositiu. I el fitxer `EL_TORNEIG_DE_L_ANELL.html` funciona sense internet.
+- Un mòbil que obri `/` va a l'entrada de participants. Per a projectar des d'un mòbil: `/?tele`.
 
 ## Provar-ho a l'ordinador
 
 `npm install` i `npm run dev`.
+
+Si canvies `js/` o `css/`, torna a generar la versió per a teles antigues (`public/antic/`): `npx --yes esbuild --version && node eines/antic.mjs public` (cal `npm i esbuild`).

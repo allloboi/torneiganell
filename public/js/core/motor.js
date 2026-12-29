@@ -213,7 +213,7 @@ export class Motor {
   a_nou() { const c = this.S.cfg; this.S = estatInicial(); this.S.cfg = c; }
   a_carrega({ estat }) { try { this.S = D.sana(clona(estat)); } catch (e) { this.avis(e.message, 'error'); } }
   a_guarda({ nom }) { this.avis(D.guardaPartida(this.S, nom) ? 'Partida guardada.' : "No s'ha pogut guardar: no hi ha espai.", 'info'); }
-  a_banc({ banc, reinicia }) { if (reinicia) { this.banc = bancInicial(); D.esborraBanc(); } else { this.banc = banc; D.guardaBanc(banc); } this.canvi('banc'); }
+  a_banc({ banc, reinicia }) { if (reinicia) { this.banc = bancInicial(); D.esborraBanc(); } else { this.banc = banc; D.guardaBanc(banc); } this.canvi('banc', { reinicia }); return false; }
   a_musicaCanvi() { this.S.musRev = Date.now(); }
   a_avis({ text, to }) { this.avis(text, to); }
 }

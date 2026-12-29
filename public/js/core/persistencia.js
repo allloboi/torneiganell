@@ -5,11 +5,11 @@ const K = 'torneig-anell.', get = k => { try { return JSON.parse(localStorage.ge
 export let errorGuardat = false;
 const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); errorGuardat = false; return true; } catch (e) { errorGuardat = true; console.warn('No es pot guardar', e); return false; } };
 const fon = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') fon(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
+export function cfgSana(c) { const cfg = fon(configInicial(), c); cfg.proves = TERRITORIS.map(t => ({ ...configInicial().proves.find(p => p.id === t.id), ...(Array.isArray(c.proves) ? c.proves : []).find(p => p.id === t.id) })); return cfg; }
 /** Completa i valida un estat llegit de fora */
 export function sana(e) {
   if (!e || typeof e !== 'object' || !Array.isArray(e.jugadors) || !e.cfg || typeof e.fase !== 'string') throw new Error('El fitxer no és una partida vàlida.');
-  const n = estatInicial(), cfg = fon(configInicial(), e.cfg);
-  cfg.proves = TERRITORIS.map(t => ({ id: t.id, activa: true, rondes: 1, temps: 0, ...(e.cfg.proves || []).find(p => p.id === t.id) }));
+  const n = estatInicial(), cfg = cfgSana(e.cfg);
   const s = { ...n, ...e, cfg, v: VERSIO };
   // Una prova a mitges torna al començament del torn, amb la mateixa pregunta
   if (s.fase === 'joc' && s.repte && s.repte.estat !== 'revelat') { s.fase = 'torn'; s.reinicia = true; }

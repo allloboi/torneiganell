@@ -2,13 +2,14 @@
 import { TERRITORIS, MOMENTS } from '../data/mon.js';
 import { provesDe, ruta, minuts } from '../core/progres.js';
 import { LLOCS } from '../core/regals.js';
+import { entra } from '../core/nuvol.js';
 import { recurs, esc, nou, $, $$ } from '../utils/utils.js';
 const K = 'torneig-anell.pin';
 const llig = () => { try { return localStorage.getItem(K); } catch { return null; } }, posaPin = v => { try { localStorage.setItem(K, v); } catch { /* sense guardat */ } };
 export const esborraPin = () => { try { localStorage.removeItem(K); } catch { /* res */ } };
 
 /** Teclat numèric propi: les xifres no es veuen, encara que la pantalla estiga projectada */
-function demanaPin(zona, api, titol, text) {
+export function demanaPin(zona, api, titol, text) {
   return new Promise(ok => {
     let v = ''; const d = nou(`<div class="regals pin-d"><div><h2>${titol}</h2><p>${text}</p><div class="punts-pin">${'<i></i>'.repeat(4)}</div><div class="tecles">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-n="x">Eixir</button><button data-n="0">0</button><button data-n="b" aria-label="Esborrar">⌫</button></div></div></div>`);
     const fi = x => { removeEventListener('keydown', tecla, true); d.remove(); ok(x); };
@@ -18,6 +19,7 @@ function demanaPin(zona, api, titol, text) {
   });
 }
 export async function obriConfigurador(zona, api) {
+  if (api.remot) { if ($('.regals', zona)) return; const a = await demanaPin(zona, api, 'Només el presentador', 'Escriu el PIN.'); if (!a) return; try { await entra(a); } catch (e) { api.so('error', 0.6); api.fes('avis', { text: e.message, to: 'error' }); return; } menu(zona, api); return; }
   if ($('.regals', zona)) return; const pin = llig();
   if (!pin) {
     const a = await demanaPin(zona, api, 'Crea el PIN del presentador', 'Quatre xifres. Que no mire ningú!'); if (!a) return;
@@ -39,18 +41,23 @@ function menu(zona, api) {
   };
   const recorregut = () => {
     const d = nou('<div class="regals ruta-d"><div></div></div>'), c = d.firstElementChild;
-    const dib = () => { const S = api.S(), P = S.cfg.proves, n = ruta(S).length, es = m => JSON.stringify(provesDe(S, m)) === JSON.stringify(P); c.innerHTML = `<h2>Quantes etapes voleu fer?</h2><div class="xips"><button data-m="expres" class="${es('expres') ? 'on' : ''}">Exprés: 6 etapes</button><button data-m="complet" class="${es('complet') ? 'on' : ''}">Complet: 9 etapes</button></div><p>O toca les etapes per a posar-les o llevar-les.</p><div class="et-l">${P.map((p, i) => { const t = TERRITORIS.find(x => x.id === p.id); return `<button data-i="${i}" aria-pressed="${p.activa}" class="${p.activa ? 'on' : ''}"><img src="${recurs(`images/${t.escena}.webp`)}" alt=""><span><b>${esc(t.nom)}</b><small>${esc(t.prova)}</small></span></button>`; }).join('')}</div><div class="et-p"><span>${n} ${n === 1 ? 'etapa' : 'etapes'}, uns ${minuts(S)} minuts</span><button class="bt">Fet</button></div>`;
+    const dib = () => { const S = api.S(), P = S.cfg.proves, n = ruta(S).length, es = m => JSON.stringify(provesDe(S, m)) === JSON.stringify(P); c.innerHTML = `<h2>Quantes etapes voleu fer?</h2><div class="xips"><button data-m="expres" class="${es('expres') ? 'on' : ''}">Exprés: 6 etapes</button><button data-m="complet" class="${es('complet') ? 'on' : ''}">Complet: 9 etapes</button></div><p>O toca les etapes per a posar-les o llevar-les.</p><div class="et-l">${P.map((p, i) => { const t = TERRITORIS.find(x => x.id === p.id); return `<button data-i="${i}" aria-pressed="${p.activa}" class="${p.activa ? 'on' : ''}"><img src="${recurs(`images/${t.escena}.webp`)}" alt=""><span><b>${esc(t.nom)}</b><small>${esc(t.prova)}</small></span></button>`; }).join('')}</div><div class="et-p"><span>${n} ${n === 1 ? 'etapa' : 'etapes'}, uns ${minuts(api.remot ? { ...S, remot: true } : S)} minuts</span><button class="bt">Fet</button></div>`;
       $$('[data-m]', c).forEach(b => b.onclick = () => { api.so('clic'); api.fes('cfg', { cami: 'proves', valor: provesDe(api.S(), b.dataset.m) }); dib(); });
       $$('[data-i]', c).forEach(b => b.onclick = () => { const p = api.S().cfg.proves[b.dataset.i]; if (p.activa && ruta(api.S()).length < 2) return; api.so('clic'); api.fes('cfg', { cami: `proves.${b.dataset.i}.activa`, valor: !p.activa }); dib(); });
       $('.bt', c).onclick = () => { d.remove(); torna(); }; };
     dib(); zona.append(d);
   };
   const regals = () => {
-    const S = api.S(), c = S.cfg.regals, n = Math.min(8, Math.max(3, S.jugadors.length)), d = nou(`<div class="regals"><div><h2>On està cada regal?</h2><p>Que no mire ningú: configura-ho abans de projectar.</p><div class="rg-l">${Array.from({ length: n }, (_, i) => `<div><b>${i + 1}</b><input maxlength="30" data-t="noms.${i}" value="${esc(c.noms[i])}" aria-label="Regal ${i + 1}"><select data-t="llocs.${i}" aria-label="Ubicació ${i + 1}">${[...new Set([...LLOCS, c.llocs[i], ''])].map(x => `<option value="${esc(x)}" ${x === c.llocs[i] ? 'selected' : ''}>${esc(x || 'Sense ubicació')}</option>`).join('')}</select></div>`).join('')}</div><button class="bt">Fet</button></div></div>`);
+    const S = api.S(), c = S.cfg.regals, n = api.remot ? Math.max(3, S.cfg.places) : Math.min(8, Math.max(3, S.jugadors.length)), d = nou(`<div class="regals"><div><h2>On està cada regal?</h2><p>Que no mire ningú: configura-ho abans de projectar.</p><div class="rg-l">${Array.from({ length: n }, (_, i) => `<div><b>${i + 1}</b><input maxlength="30" data-t="noms.${i}" value="${esc(c.noms[i])}" aria-label="Regal ${i + 1}"><select data-t="llocs.${i}" aria-label="Ubicació ${i + 1}">${[...new Set([...LLOCS, c.llocs[i], ''])].map(x => `<option value="${esc(x)}" ${x === c.llocs[i] ? 'selected' : ''}>${esc(x || 'Sense ubicació')}</option>`).join('')}</select></div>`).join('')}</div><button class="bt">Fet</button></div></div>`);
     $$('[data-t]', d).forEach(i => i.onchange = () => api.fes('cfg', { cami: 'regals.' + i.dataset.t, valor: i.value.trim() })); $('.bt', d).onclick = () => { document.activeElement?.blur(); d.remove(); torna(); }; zona.append(d);
   };
-  const S = api.S(), d = nou(`<div class="regals menu-d"><div><h2>Zona del presentador</h2><p>Configura-ho abans de projectar la pantalla.</p><div class="menu-l"><button data-z="regals"><b>Regals</b><small>Què guanya cada lloc i on està</small></button><button data-z="etapes"><b>Etapes</b><small>${ruta(S).length} activades, uns ${minuts(S)} minuts</small></button><button data-z="musica"><b>Música</b><small>Un tema per a cada moment</small></button><button data-z="pin"><b>Canviar el PIN</b><small>Quatre xifres noves</small></button></div><button class="bt">Tancar</button></div></div>`);
+  const places = () => {
+    const d = nou('<div class="regals ruta-d pl-d"><div></div></div>'), c = d.firstElementChild;
+    const dib = () => { const n = api.S().cfg.places; c.innerHTML = `<h2>Quants participants sou?</h2><div class="xips pl-x">${[2, 3, 4, 5].map(x => `<button data-n="${x}" class="${x === n ? 'on' : ''}">${x}</button>`).join('')}</div><p>Cada u entra amb el seu mòbil i tria el seu personatge.</p><button class="bt">Fet</button>`; $$('[data-n]', c).forEach(b => b.onclick = () => { api.so('clic'); api.fes('cfg', { cami: 'places', valor: +b.dataset.n }); dib(); }); $('.bt', c).onclick = () => { d.remove(); torna(); }; };
+    dib(); zona.append(d);
+  };
+  const S = api.S(), d = nou(api.remot ? `<div class="regals menu-d"><div><h2>Ajustos de la partida</h2><p>La resta es configura des del PC, en ${esc(location.host)}/admin</p><div class="menu-l tres"><button data-z="places"><b>Participants</b><small>${S.cfg.places} persones</small></button><button data-z="etapes"><b>Etapes</b><small>${ruta(S).length} activades, uns ${minuts({ ...S, remot: true })} minuts</small></button><button data-z="regals"><b>Regals</b><small>Compte: es vorà on estan amagats</small></button></div><button class="bt">Tancar</button></div></div>` : `<div class="regals menu-d"><div><h2>Zona del presentador</h2><p>Configura-ho abans de projectar la pantalla.</p><div class="menu-l"><button data-z="regals"><b>Regals</b><small>Què guanya cada lloc i on està</small></button><button data-z="etapes"><b>Etapes</b><small>${ruta(S).length} activades, uns ${minuts(S)} minuts</small></button><button data-z="musica"><b>Música</b><small>Un tema per a cada moment</small></button><button data-z="pin"><b>Canviar el PIN</b><small>Quatre xifres noves</small></button></div><button class="bt">Tancar</button></div></div>`);
   $('.bt', d).onclick = () => d.remove();
-  $$('[data-z]', d).forEach(b => b.onclick = () => { api.so('clic'); d.remove(); if (b.dataset.z === 'pin') { esborraPin(); obriConfigurador(zona, api); } else ({ regals, etapes: recorregut, musica })[b.dataset.z](); });
+  $$('[data-z]', d).forEach(b => b.onclick = () => { api.so('clic'); d.remove(); if (b.dataset.z === 'pin') { esborraPin(); obriConfigurador(zona, api); } else ({ regals, etapes: recorregut, musica, places })[b.dataset.z](); });
   zona.append(d);
 }
