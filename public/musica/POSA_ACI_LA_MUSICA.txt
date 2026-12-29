@@ -15,5 +15,5 @@ desti.mp3   (Mont del Destí)
 suspens.mp3   (cerimònia)
 triomf.mp3   (guanyador)
 
-Si en falta algun, sona la música original del joc.
+Si en falta algun, sona el del mapa o, si tampoc hi és, el de la portada.
 Per a començar en un segon concret, canvia "inici" en musica.json.

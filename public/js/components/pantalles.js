@@ -139,4 +139,3 @@ export function musicaDe(S) {
   if (['mapa', 'classificacio', 'cofre'].includes(S.fase)) return 'mapa'; if (S.fase === 'fi') return 'triomf';
   if (S.fase === 'cerimonia') return S.cer.ordre[S.cer.pas]?.pos === 1 ? 'ceremonia' : 'suspens'; return S.ruta[S.loc] || 'mapa'; // cada etapa, des que s'hi viatja
 }
-export const ambientDe = S => ({ inici: 'vent', config: 'bosc', sala: 'bosc', presentacio: 'bosc', mapa: 'bosc', viatge: 'vent', classificacio: 'vent', cofre: null, cerimonia: null, fi: null }[S.fase] ?? (['intro', 'apostes', 'torn', 'joc', 'ronda'].includes(S.fase) ? actual(S)?.ambient : null));

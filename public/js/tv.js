@@ -4,7 +4,7 @@ import { Audio } from './audio/audio.js';
 import { Escena } from './animations/escena.js';
 import { Particules } from './animations/particules.js';
 import { Transicions } from './animations/transicions.js';
-import { PANTALLES, musicaDe, ambientDe } from './components/pantalles.js';
+import { PANTALLES, musicaDe } from './components/pantalles.js';
 import { htmlLateral } from './components/classificacio.js';
 import { icona, retrat } from './components/comuns.js';
 import { OBJECTES } from './data/mon.js';
@@ -43,7 +43,7 @@ export function engegaTV(canal) {
   function fons(S) { const P = PANTALLES[S.fase], e = val(P.escena, S), t = S.ruta.length && ['intro', 'apostes', 'torn', 'joc', 'ronda'].includes(S.fase) ? actual(S) : null; if (e) escena.canvia(e); escena.to(Math.min(1, (P.fosc ?? 1) * ({ lothlorien: 1.7, mordor: 1.6, moria: 1.4, desti: 1.25 }[e] || 1)), P.lod ?? 0); part.dens = ['joc', 'ronda'].includes(S.fase) ? 0.35 : 1; part.ambient(P.part ?? t?.part ?? null); $('#fons, .fons-pla').classList.toggle('ocult', S.fase === 'mapa' || S.fase === 'viatge'); }
   function so_(S) {
     const m = musicaDe(S); if (m !== 'ceremonia') audio.musica(m); // el podi canvia la música quan es revela el guanyador
-    audio.ambient(ambientDe(S)); const n = S.ruta[S.loc] && ['mapa', 'viatge'].includes(S.fase) ? actual(S) : null; if (n) { audio.precarrega(n.id); escena.carrega?.(n.escena); }
+    const n = S.ruta[S.loc] && ['mapa', 'viatge'].includes(S.fase) ? actual(S) : null; if (n) { audio.precarrega(n.id); escena.carrega?.(n.escena); }
     if (S.fase === 'joc' && S.repte?.joc === 'musica' && S.repte.estat !== 'revelat' || S.fase === 'ronda' && S.ronda?.joc === 'musica' && S.ronda.estat !== 'revelat') audio.duck(0, 0.3); else audio.duck(S.pausa ? 0.35 : S.fase === 'joc' && S.repte?.estat === 'bloquejat' ? 0.25 : 1, 0.6);
   }
   async function mostra() {
@@ -64,7 +64,7 @@ export function engegaTV(canal) {
 
   motor = new Motor((tipus, extra) => { if (tipus === 'banc') { canal.envia('banc', motor.banc); return; } canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); sales?.sincronitza(); mostra(); });
   sales = new SalaTV(motor, () => { document.body.classList.toggle('sense-xarxa', !!motor.S.mobils && sales.estat !== 'dins'); if (llesta) sala?.update?.(motor.S); });
-  canal.escolta((t, d) => { if (t === 'hola') { const nou_ = !connectat(); vistPres = Date.now(); document.body.classList.add('amb-presentador'); if (nou_ || d?.demana) { canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); canal.envia('banc', motor.banc); } canal.envia('viva', { llesta, so: audio.llest }); } if (t === 'acció') motor.fes(d.a, d.d); if (t === 'adeu') vistPres = 0; });
+  canal.escolta((t, d) => { if (t === 'hola') { const nou_ = !connectat(); vistPres = Date.now(); if (!motor.S.mobils) document.body.classList.add('amb-presentador'); if (nou_ || d?.demana) { canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); canal.envia('banc', motor.banc); } canal.envia('viva', { llesta, so: audio.llest }); } if (t === 'acció') motor.fes(d.a, d.d); if (t === 'adeu') vistPres = 0; });
 
   const obrePres = () => { const w = open(location.pathname + location.search + '#presentador', 'presentador', 'width=1240,height=860'); canal.afigFinestra(w); };
   const ple = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
@@ -84,7 +84,7 @@ export function engegaTV(canal) {
     requestAnimationFrame(bucle); const dt = Math.min(100, t - ant); ant = t; escena.dibuixa(t, dt); part.dibuixa(dt); if (!durant || motor.S.fase === 'joc') sala?.frame?.(t, dt);
     if (!document.hidden && dt < 100) { acum += dt; if (++n === 90) { const m = acum / n; n = acum = 0; if (m > 26) { if (++baix >= 2 && escena.q > 0.46) { baix = 0; escena.qualitat(escena.q - 0.25); part.nivell = Math.max(0.3, part.nivell - 0.3); } } else baix = 0; } }
   }; requestAnimationFrame(bucle);
-  setInterval(() => { document.body.classList.toggle('amb-presentador', connectat()); if (llesta && !durant) motor.tic(); }, 100);
+  setInterval(() => { document.body.classList.toggle('amb-presentador', connectat() && !motor.S.mobils); if (llesta && !durant) motor.tic(); }, 100);
   setInterval(() => canal.envia('viva', { llesta, so: audio.llest }), 2000);
 
   // Porta d'entrada: fa falta un clic perquè el navegador permeta el so
