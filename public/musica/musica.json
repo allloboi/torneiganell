@@ -1,0 +1,16 @@
+{
+  "inici": { "fitxer": "inici.mp3", "inici": 0 },
+  "presentacio": { "fitxer": "presentacio.mp3", "inici": 0 },
+  "mapa": { "fitxer": "mapa.mp3", "inici": 0 },
+  "comarca": { "fitxer": "comarca.mp3", "inici": 0 },
+  "rivendell": { "fitxer": "rivendell.mp3", "inici": 0 },
+  "moria": { "fitxer": "moria.mp3", "inici": 0 },
+  "lothlorien": { "fitxer": "lothlorien.mp3", "inici": 0 },
+  "rohan": { "fitxer": "rohan.mp3", "inici": 0 },
+  "gondor": { "fitxer": "gondor.mp3", "inici": 0 },
+  "minas": { "fitxer": "minas.mp3", "inici": 0 },
+  "mordor": { "fitxer": "mordor.mp3", "inici": 0 },
+  "desti": { "fitxer": "desti.mp3", "inici": 0 },
+  "suspens": { "fitxer": "suspens.mp3", "inici": 0 },
+  "triomf": { "fitxer": "triomf.mp3", "inici": 0 }
+}

@@ -1,0 +1,2 @@
+// Durada exacta (s) de cada bucle: el fitxer porta 0,4 s de més perquè el salt no es note
+export const BUCLES = {"sounds/amb-aigua": 14.0, "sounds/amb-bosc": 14.0, "sounds/amb-cova": 14.0, "sounds/amb-foc": 14.0, "sounds/amb-vent": 14.0, "music/comarca": 72.0, "music/desti": 69.56521, "music/elfs": 58.18181, "music/gondor": 51.89188, "music/inici": 89.14286, "music/mapa": 73.84615, "music/mordor": 50.5263, "music/proves": 65.08474, "music/rohan": 65.45454, "music/setge": 57.6, "music/suspens": 32.0, "music/tensio": 62.60869, "music/triomf": 68.57143};

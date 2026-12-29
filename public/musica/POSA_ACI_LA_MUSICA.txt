@@ -1,0 +1,19 @@
+Copia ací els teus mp3 amb estos noms exactes, en minúscula:
+
+inici.mp3   (portada i configuració)
+presentacio.mp3   (presentació dels jugadors)
+mapa.mp3   (mapa i classificació)
+comarca.mp3
+rivendell.mp3
+moria.mp3
+lothlorien.mp3
+rohan.mp3
+gondor.mp3
+minas.mp3   (Minas Tirith)
+mordor.mp3
+desti.mp3   (Mont del Destí)
+suspens.mp3   (cerimònia)
+triomf.mp3   (guanyador)
+
+Si en falta algun, sona la música original del joc.
+Per a començar en un segon concret, canvia "inici" en musica.json.

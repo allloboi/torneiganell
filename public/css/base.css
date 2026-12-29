@@ -1,0 +1,11 @@
+@font-face{font-family:Meta;src:url(../assets/fonts/almendra-latin-700-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:Titol;src:url(../assets/fonts/metamorphous-latin-400-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:Ale;src:url(../assets/fonts/alegreya-latin-500-normal.woff2) format("woff2");font-weight:400 600;font-display:block}
+@font-face{font-family:Ale;src:url(../assets/fonts/alegreya-latin-800-normal.woff2) format("woff2");font-weight:700 900;font-display:block}
+@font-face{font-family:Ale;src:url(../assets/fonts/alegreya-latin-500-italic.woff2) format("woff2");font-style:italic;font-display:block}
+:root{--nit:#0b1210;--molsa:#17241d;--fusta:#2c1b10;--or:#e2b04a;--llum:#ffe2a0;--perg:#efdcb2;--tinta:#2b190c;--foc:#f0642c;--bosc:#5fa35a;--cel:#8fc0dd;--ac:#e2b04a}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%}body{font-family:Ale,Georgia,serif;color:var(--perg);background:var(--nit);font-variant-numeric:lining-nums}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}button:disabled{cursor:default}
+h1,h2{font-family:Meta,Georgia,serif;font-weight:400;text-wrap:balance}
+:focus-visible{outline:4px solid var(--llum);outline-offset:4px}
