@@ -1,5 +1,6 @@
 // Anell d'or girant: raymarching d'un tor (WebGL2), amb alternativa SVG
 import { recurs } from '../utils/utils.js';
+import { G } from '../core/grafics.js';
 const FS = `#version 300 es
 precision highp float;uniform float T;uniform vec2 R;out vec4 o;
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,s,0,1,0,-s,0,c);}mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,-s,0,s,c);}
@@ -9,6 +10,7 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(0,0,4.4),rd=normalize
  vec4 c=vec4(0);if(h<.002){vec3 p=(ro+rd*t)*m;vec2 e=vec2(.0015,0);vec3 n=normalize(vec3(d(p+e.xyy)-d(p-e.xyy),d(p+e.yxy)-d(p-e.yxy),d(p+e.yyx)-d(p-e.yyx)));vec3 nw=m*n;vec3 r=reflect(rd,nw);float f=pow(1.-max(dot(-rd,nw),0.),4.);vec3 g=mix(vec3(1.,.66,.24),vec3(1.,.92,.75),f);vec3 k=env(r)*g*1.35;k=k/(k+.75)*1.55;c=vec4(pow(k,vec3(.8)),1.);}
  else{float g=exp(-mn*9.)*.5;c=vec4(vec3(1.,.62,.2)*g,g*.75);}o=c;}`;
 export function creaAnell(cv) {
+  if (G.lleu) { const d = document.createElement('div'); d.className = cv.className + ' anell-fluid'; d.innerHTML = `<img src="${recurs('images/anell3d.webp')}" alt="">`; cv.replaceWith(d); return { para() {} }; }
   const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   const alt = () => { const i = new Image(); i.src = recurs('icons/anell.svg'); i.className = cv.className + ' anell-pla'; cv.replaceWith(i); return { para() {} }; };
   if (!gl) return alt(); const p = gl.createProgram();

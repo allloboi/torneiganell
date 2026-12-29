@@ -25,23 +25,27 @@ const engega = () => {
   const b = document.body; const senseGap = !prova(); const LAT = ['marginLeft', 'marginTop'];
   const neteja = f => { if (f._mg) { for (const p of f._mg) f.style[p] = ''; f._mg = null; } };
   const auto = (f, p) => { try { return f.computedStyleMap().get(p === 'marginLeft' ? 'margin-left' : 'margin-top').toString() === 'auto'; } catch (e) { return false; } };
-  const espai = el => {
-    if (el.nodeType !== 1 || el instanceof SVGElement) return; const c = getComputedStyle(el), flex = /flex$/.test(c.display); if (!flex && !el._gp) return; for (const f of el.children) neteja(f); el._gp = false; if (!flex) return;
-    const gx = parseFloat(c.columnGap) || 0, gy = parseFloat(c.rowGap) || 0, col = c.flexDirection.startsWith('column'), g = col ? gy : gx, inv = c.flexDirection.endsWith('reverse'); if (!gx && !gy) return; el._gp = true;
-    const fills = [...el.children].filter(f => { const s = getComputedStyle(f); return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'; }); if (inv) fills.reverse();
-    const posa = (f, p, v) => { if (!v || auto(f, p)) return; f.style[p] = (parseFloat(getComputedStyle(f)[p]) || 0) + v + 'px'; (f._mg = f._mg || []).push(p); };
-    if (c.flexWrap === 'nowrap') { fills.forEach((f, i) => { if (i) posa(f, col ? LAT[1] : LAT[0], g); }); return; }
-    // Amb salt de línia: primer es mira on cau cada fill
-    fills.forEach((f, i) => { if (i) posa(f, LAT[0], gx); }); for (let volta = 0; volta < 3; volta++) { let y = null, canvi = false; fills.forEach((f, i) => { const t = f.offsetTop + f.offsetHeight / 2, nova = y === null || t - y > f.offsetHeight / 2; if (nova) { y = t; if (i && f._mg && f._mg.includes('marginLeft')) { f.style.marginLeft = ''; f._mg = f._mg.filter(p => p !== 'marginLeft'); canvi = true; } } }); if (!canvi) break; }
-    let y = null, fila = 0; fills.forEach(f => { const t = f.offsetTop + f.offsetHeight / 2; if (y === null || t - y > f.offsetHeight / 2) { if (y !== null) fila++; y = t; } f._fila = fila; }); fills.forEach(f => { if (f._fila) posa(f, LAT[1], gy); });
+  // Per lots: primer es llig tot i després s'escriu tot, perquè la tele calcule la pàgina una o dues vegades i no una per element
+  const espais = conj => {
+    const L = []; for (const el of conj) { if (el.nodeType !== 1 || el instanceof SVGElement || !el.firstElementChild) continue; const c = getComputedStyle(el), flex = c.display === 'flex' || c.display === 'inline-flex'; if (!flex && !el._gp) continue; const gx = flex ? parseFloat(c.columnGap) || 0 : 0, gy = flex ? parseFloat(c.rowGap) || 0 : 0; if (!gx && !gy && !el._gp) continue; L.push({ el, gx, gy, col: c.flexDirection.startsWith('column'), inv: c.flexDirection.endsWith('reverse'), salt: c.flexWrap !== 'nowrap' }); }
+    if (!L.length) return; for (const x of L) { for (const f of x.el.children) neteja(f); x.el._gp = !!(x.gx || x.gy); }
+    const P = []; for (const x of L) if (x.el._gp) { x.f = []; for (const f of x.el.children) { const s = getComputedStyle(f); if (s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed') x.f.push({ f, l: parseFloat(s.marginLeft) || 0, t: parseFloat(s.marginTop) || 0, al: auto(f, 'marginLeft'), at: auto(f, 'marginTop') }); } if (x.inv) x.f.reverse(); P.push(x); }
+    const posa = (o, p, v) => { if (!v || (p === 'marginLeft' ? o.al : o.at)) return; o.f.style[p] = (p === 'marginLeft' ? o.l : o.t) + v + 'px'; (o.f._mg = o.f._mg || []).push(p); };
+    for (const x of P) x.f.forEach((o, i) => { if (i) { if (x.salt) posa(o, LAT[0], x.gx); else posa(o, x.col ? LAT[1] : LAT[0], x.col ? x.gy : x.gx); } });
+    // Amb salt de línia cal mirar on ha caigut cada fill
+    const W = P.filter(x => x.salt); if (!W.length) return; const files = x => { let y = null, n = 0; return x.f.map(({ f }) => { const h = f.offsetHeight, t = f.offsetTop + h / 2; if (y === null || t - y > h / 2) { if (y !== null) n++; y = t; } return n; }); };
+    for (let v = 0; v < 3; v++) { const R = W.map(files); let canvi = false; W.forEach((x, k) => R[k].forEach((n, i) => { const f = x.f[i].f; if (i && n !== R[k][i - 1] && f._mg && f._mg.includes('marginLeft')) { f.style.marginLeft = ''; f._mg = f._mg.filter(p => p !== 'marginLeft'); canvi = true; } })); if (!canvi) break; }
+    const R = W.map(files); W.forEach((x, k) => R[k].forEach((n, i) => { if (n) posa(x.f[i], LAT[1], x.gy); }));
   };
-  const tot = (n, s) => { if (n.nodeType !== 1) return; s.add(n); for (const e of n.querySelectorAll('*')) s.add(e); };
+  // Classes que només animen o canvien colors: no afecten l'espaiat
+  const NEUTRES = /^(tremola|obert|visible|obri|viatjant|urgent|tensio|suspens|sona|on|cursor|ences|llest|brilla|pant|puja)$/, neutre = m => { const a = new Set((m.oldValue || '').split(/\s+/)), n = new Set((m.target.getAttribute('class') || '').split(/\s+/)); for (const c of a) if (c && !n.has(c) && !NEUTRES.test(c)) return false; for (const c of n) if (c && !a.has(c) && !NEUTRES.test(c)) return false; return true; };
+  const tot = (n, s) => { if (n.nodeType !== 1) return; s.add(n); for (const e of n.getElementsByTagName('*')) s.add(e); };
   const classes = () => { b.classList.toggle('te-dialeg', !!b.querySelector('.dialeg')); b.classList.toggle('te-regals', !!b.querySelector('.regals')); };
   const ob = new MutationObserver(l => {
-    const s = new Set(); for (const m of l) { if (m.type === 'childList') { s.add(m.target); for (const n of m.addedNodes) if (n.isConnected) tot(n, s); } else { if (m.target.parentElement) s.add(m.target.parentElement); if (m.target === b) continue; tot(m.target, s); } }
-    if (l.some(m => m.type === 'childList')) classes(); if (senseGap) for (const e of s) espai(e); ob.takeRecords();
+    const s = new Set(); for (const m of l) { if (m.type === 'childList') { s.add(m.target); for (const n of m.addedNodes) if (n.isConnected) tot(n, s); } else { if (m.target === b || m.attributeName === 'class' && neutre(m)) continue; if (m.target.parentElement) s.add(m.target.parentElement); tot(m.target, s); } }
+    if (l.some(m => m.type === 'childList')) classes(); if (senseGap && s.size) espais(s); ob.takeRecords();
   });
-  const mira = () => ob.observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); mira();
-  if (senseGap) { const refa = () => { const s = new Set(); tot(b, s); for (const e of s) espai(e); ob.takeRecords(); }; addEventListener('resize', () => setTimeout(refa, 50)); refa(); if (document.fonts) document.fonts.ready.then(refa); }
+  const mira = () => ob.observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'], attributeOldValue: true }); mira();
+  if (senseGap) { const refa = () => { const s = new Set(); tot(b, s); espais(s); ob.takeRecords(); }; addEventListener('resize', () => setTimeout(refa, 50)); refa(); if (document.fonts) document.fonts.ready.then(refa); }
 };
 engega();

@@ -1,11 +1,26 @@
 // Transicions entre fases (Web Animations API). Cada una tapa la pantalla, executa el canvi i destapa.
+import { G, prepara, fotograma } from '../core/grafics.js';
 import { nou, espera, recurs } from '../utils/utils.js';
 const an = (el, k, ms, e = 'cubic-bezier(.6,0,.25,1)', o = {}) => el.animate(k, { duration: ms, easing: e, fill: 'both', ...o }).finished.catch(() => {});
 export class Transicions {
   constructor(capa, api) { this.c = capa; this.api = api; this.cua = Promise.resolve(); }
   fes(tipus, canvi) { return this.cua = this.cua.then(() => this._(tipus, canvi)).catch(e => { console.error(e); this.c.replaceChildren(); }); }
   async _(tipus, canvi) {
-    const r = this.api.reduides(); if (r && tipus !== 'cap') tipus = 'curta'; const f = this['t_' + tipus]; if (!f) return canvi(); await f.call(this, canvi); this.c.replaceChildren();
+    const r = this.api.reduides(); if (r && tipus !== 'cap') tipus = 'curta'; if (G.lleu) { await this.fluid(tipus, canvi); return; } const f = this['t_' + tipus]; if (!f) return canvi(); await f.call(this, canvi); this.c.replaceChildren();
+  }
+  /** Mode fluid: una sola capa tapa la pantalla, es munta i es pinta tot davall, i només llavors es destapa */
+  async fluid(tipus, canvi) {
+    const amaga = async () => { await canvi(); await prepara(document.getElementById('pantalla')); };
+    if (tipus === 'cap') { await canvi(); return; }
+    if (tipus === 'porta') {
+      const p = nou(`<div class="t-porta">${['e', 'd'].map(c => `<div class="fulla ${c}" style="background-image:url('${recurs('images/pedra.webp')}')"></div>`).join('')}</div>`), [e, d] = p.children; this.c.append(p); await fotograma(); this.api.so('porta', 1, 1.5);
+      await Promise.all([an(e, [{ transform: 'translateX(-102%)' }, { transform: 'none' }], 620, 'cubic-bezier(.5,0,.8,.6)'), an(d, [{ transform: 'translateX(102%)' }, { transform: 'none' }], 620, 'cubic-bezier(.5,0,.8,.6)')]); await amaga(); this.api.so('porta', 0.9);
+      await Promise.all([an(e, [{ transform: 'none' }, { transform: 'translateX(-102%)' }], 800, 'cubic-bezier(.5,0,.3,1)'), an(d, [{ transform: 'none' }, { transform: 'translateX(102%)' }], 800, 'cubic-bezier(.5,0,.3,1)')]); this.c.replaceChildren(); return;
+    }
+    if (tipus === 'foc') {
+      const f = nou('<div class="f-foc"></div>'); this.c.append(f); await fotograma(); this.api.so('foc', 1.2); await an(f, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], 620, 'cubic-bezier(.4,0,.5,1)'); await amaga(); await an(f, [{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], 700, 'cubic-bezier(.5,0,.6,1)'); this.c.replaceChildren(); return;
+    }
+    const v = nou(`<div class="vel f-${tipus}"></div>`); this.c.append(v); if (tipus !== 'curta') this.api.so('xiu'); await an(v, [{ opacity: 0 }, { opacity: 1 }], tipus === 'curta' ? 180 : 320, 'ease-in'); await amaga(); await an(v, [{ opacity: 1 }, { opacity: 0 }], tipus === 'curta' ? 280 : 480, 'ease-out'); this.c.replaceChildren();
   }
   async t_curta(canvi) { const v = nou('<div class="vel"></div>'); this.c.append(v); await an(v, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-in'); await canvi(); await an(v, [{ opacity: 1 }, { opacity: 0 }], 320, 'ease-out'); }
   async t_boira(canvi) {

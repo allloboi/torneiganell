@@ -1,4 +1,4 @@
-# El Torneig de l'Anell (Reis 2027)
+# El Torneig de l'Anell
 
 Joc de Reis per a la tele, amb els mòbils dels participants com a comandament.
 

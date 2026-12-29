@@ -18,7 +18,7 @@ export class Audio {
       this.bMus.connect(this.bDuck).connect(this.bPausa).connect(this.master); this.bEf.connect(this.master); this.bFrag.connect(this.master);
       // Dos reproductors reutilitzables, desbloquejats amb el primer toc (cal en iOS)
       this.els = [0, 1].map(() => { const a = document.createElement('audio'); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.src = SILENCI; a.play().catch(() => {}); const gn = g(0); ac.createMediaElementSource(a).connect(gn).connect(this.bMus); return { a, g: gn, torn: 0 }; });
-      EFECTES.forEach(e => this.carrega(`sounds/${e}.mp3`).catch(() => {}));
+      (async () => { for (const e of EFECTES) await this.carrega(`sounds/${e}.mp3`).catch(() => {}); })();
     }
     await this.ac.resume(); this.llest = true; this.ajusta(this.cfg);
     if (this.volen) { const v = this.volen; this.volen = null; this.musica(v); }

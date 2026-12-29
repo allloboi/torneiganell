@@ -14,7 +14,7 @@ export const configInicial = () => ({
   regals: regalsInicials(),
   audio: { musica: 0.5, efectes: 0.85, mut: false, pausada: false },
   places: 3, noms: FAMILIA.map(f => f.nom), musica: {}, // partides amb mòbils
-  reduides: false, autoCerimonia: true,
+  grafics: 'auto', reduides: false, autoCerimonia: true,
 });
 export const estatInicial = () => ({ v: VERSIO, id: Date.now().toString(36), fase: 'inici', jugadors: [], cfg: configInicial(), usades: [], usCat: {}, ruta: [], loc: 0, torn: 0, cua: [], fetes: {}, locPunts: {}, repte: null, k: 0, cofres: [], previa: null, congelat: null, apostes: {}, cer: null, mobils: null, ronda: null, pausa: false, capa: null, avis: null, fins: 0, historial: [], minijoc: Math.floor(Math.random() * 3) });
 export const nouJugador = (id, nom, avatar, faccio, g) => ({ id, nom, avatar, faccio, g, nivell: 'normal', punts: 0, conquestes: [], objectes: {}, guanyats: 0, usos: 0, anellUsat: false, encerts: 0, intents: 0, temps: 0 });

@@ -11,7 +11,9 @@ import { OBJECTES } from './data/mon.js';
 import { actual } from './core/progres.js';
 import { obriConfigurador } from './components/configurador.js';
 import * as Nuvol from './core/nuvol.js';
-import { esborraBanc } from './core/persistencia.js';
+import { G, volFluid, posaFluid, avanca } from './core/grafics.js';
+import { FonsFluid } from './animations/fons-fluid.js';
+import { esborraBanc, recupera } from './core/persistencia.js';
 import { demanaPin } from './components/configurador.js';
 import { SalaTV, hiHaServidor } from './mobils/sala.js';
 import { EDICIO } from './data/familia.js';
@@ -24,7 +26,7 @@ const TACTIL = matchMedia('(pointer:coarse)').matches;
 export function engegaTV(canal) {
   document.body.className = TACTIL ? 'tv tactil' : 'tv';
   document.body.innerHTML = `<canvas id="fons"></canvas><div id="escenari"><div id="pantalla"></div><aside id="lateral" aria-hidden="true"></aside><div id="objecte"></div><div id="avis" role="status"></div><div id="pausa" hidden><h1>Pausa</h1><p>La companyia descansa. Bon moment per a un segon torró.</p></div><div id="ordres" hidden></div></div><canvas id="part"></canvas><div id="trans"></div><nav id="barra"><button data-b="so" title="So (M)"></button><button data-b="ple" title="Pantalla completa (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button data-b="pres" title="Panell del presentador (O)"><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3ZM8 21h8M12 16v5"/></svg><span>Presentador</span></button><button data-b="clau" title="Zona del presentador" aria-label="Zona del presentador"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2"/></svg></button></nav><div id="porta-inici"></div><div id="xarxa">Sense connexió amb els mòbils. Reconnectant…</div><div id="gira"><svg viewBox="0 0 100 100"><rect x="34" y="14" width="32" height="60" rx="6"/><path d="M14 62a40 40 0 0 0 30 28M44 90l-9-7M44 90l-8 7"/></svg><p>Gira el mòbil en horitzontal</p><small>Si no canvia, lleva el bloqueig de rotació.</small></div>`;
-  const esc_ = $('#escenari'), pant = $('#pantalla'), audio = new Audio(), escena = new Escena($('#fons')), part = new Particules($('#part')); if (window.__ANTIC__) { escena.qualitat(0.5); part.nivell = 0.5; } // les teles van justes de potència
+  const esc_ = $('#escenari'); let escena; const pant = $('#pantalla'), audio = new Audio(), part = (posaFluid(volFluid(recupera()?.cfg.grafics)), escena = G.lleu ? new FonsFluid($('#fons')) : new Escena($('#fons')), new Particules($('#part')));
   const mida = () => { const k = (document.body.classList.toggle('mobil', TACTIL && Math.min(innerWidth, innerHeight) < 600), Math.min(esc_.parentElement.clientWidth / 1920, innerHeight / 1080)); esc_.style.transform = `translate(-50%,-50%) scale(${k})`; document.documentElement.style.setProperty('--k', k); }; mida(); addEventListener('resize', mida); addEventListener('orientationchange', () => setTimeout(() => { scrollTo(0, 0); dispatchEvent(new Event('resize')); }, 350)); document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); addEventListener('pointerdown', () => audio.desperta()); document.addEventListener('visibilitychange', () => { if (!document.hidden) audio.desperta(); });
   if (!document.documentElement.requestFullscreen) $('[data-b="ple"]').hidden = true;
   let motor, revT = 0, estR = '', clau = '', sala = null, canviT = 0, ultObj = 0, ultAvis = 0, vistPres = 0, llesta = false, durant = false;
@@ -51,8 +53,10 @@ export function engegaTV(canal) {
     const n = S.ruta[S.loc] && ['mapa', 'viatge'].includes(S.fase) ? actual(S) : null; if (n) { audio.precarrega(n.id); escena.carrega?.(n.escena); }
     if (S.fase === 'joc' && S.repte?.joc === 'musica' && S.repte.estat !== 'revelat' || S.fase === 'ronda' && S.ronda?.joc === 'musica' && S.ronda.estat !== 'revelat') audio.duck(0, 0.3); else audio.duck(S.pausa ? 0.35 : S.fase === 'joc' && S.repte?.estat === 'bloquejat' ? 0.25 : 1, 0.6);
   }
+  /** Canvia al mode fluid en marxa (el camí invers val en tornar a obrir la pantalla) */
+  function fluid(v) { if (v === G.lleu || !v) return; const e = escena; posaFluid(true); escena = new FonsFluid(e.div || $('#fons')); escena.f = e.fT; escena.l = e.lT; if (e.nom) escena.canvia(e.nom); e.gl?.getExtension('WEBGL_lose_context')?.loseContext(); part.mida(); }
   async function mostra() {
-    const S = motor.S; document.body.classList.toggle('reduides', S.cfg.reduides); escena.redu = part.redu = S.cfg.reduides; if (JSON.stringify(S.cfg.audio) !== JSON.stringify(audio.cfg)) audio.ajusta(S.cfg.audio); botoSo(S);
+    const S = motor.S; if (S.cfg.grafics !== mostra.gr) { mostra.gr = S.cfg.grafics; if (volFluid(S.cfg.grafics)) fluid(true); } document.body.classList.toggle('reduides', S.cfg.reduides); escena.redu = part.redu = S.cfg.reduides; if (JSON.stringify(S.cfg.audio) !== JSON.stringify(audio.cfg)) audio.ajusta(S.cfg.audio); botoSo(S);
     $('#pausa').hidden = !S.pausa; const lat = $('#lateral'), ob = S.capa === 'classificacio'; if (ob) lat.innerHTML = htmlLateral(S); lat.classList.toggle('obert', ob); lat.setAttribute('aria-hidden', !ob);
     const or = $('#ordres'); if (S.capa === 'instruccions' && S.ruta.length) { const t = actual(S); or.innerHTML = `<div class="rotlle-c"><h2>${esc(t.prova)}</h2><ul>${t.regles.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`; or.hidden = false; } else or.hidden = true;
     if (S.ultObjecte && S.ultObjecte.n !== ultObj) { const nou_ = ultObj !== 0 || Date.now() - S.ultObjecte.n < 1500; ultObj = S.ultObjecte.n; if (nou_) usaObjecte(S.ultObjecte); }
@@ -68,7 +72,7 @@ export function engegaTV(canal) {
   function usaObjecte(o) { const j = motor.jug(o.jugador); if (!j) return; const d = $('#objecte'); d.innerHTML = `<div class="us-obj ${OBJECTES[o.objecte].llegendari ? 'lleg' : ''}"><div class="raigs"></div>${retrat(j)}${icona(o.objecte)}<div><small>${esc(j.nom)} usa</small><h2>${esc(OBJECTES[o.objecte].nom)}</h2><p>${esc(o.text)}</p></div></div>`; audio.so('comodi'); setTimeout(() => api.espurnes($('.icona', d), 80), 350); clearTimeout(usaObjecte.t); usaObjecte.t = setTimeout(() => d.replaceChildren(), 2900); }
   function botoSo(S) { const m = S.cfg.audio.mut; $('[data-b="so"]').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9Z"/>${m ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8q3 4 0 8M19.500 5q5 7 0 14"/>'}</svg>`; }
 
-  motor = new Motor((tipus, extra) => { if (tipus === 'banc') { canal.envia('banc', motor.banc); enll?.envia('banc', motor.banc); desa?.({ banc: extra?.reinicia ? null : motor.banc }); return; } const kc = JSON.stringify(motor.S.cfg); if (desa && kc !== vistaCfg) desa({ cfg: motor.S.cfg }); vistaCfg = kc; enll?.envia('estat', { S: motor.S, guardat: !errorGuardat }); canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); sales?.sincronitza(); mostra(); });
+  motor = new Motor((tipus, extra) => { if (tipus === 'banc') { canal.envia('banc', motor.banc); enll?.envia('banc', motor.banc); desa?.({ banc: extra?.reinicia ? null : motor.banc }); return; } const kc = JSON.stringify(motor.S.cfg); if (desa && kc !== vistaCfg) desa({ cfg: motor.S.cfg }); vistaCfg = kc; enll?.envia('estat', { S: motor.S, guardat: !errorGuardat }); if (!remot) canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); sales?.sincronitza(); mostra(); });
   sales = new SalaTV(motor, () => { document.body.classList.toggle('sense-xarxa', !!motor.S.mobils && sales.estat !== 'dins'); if (llesta) sala?.update?.(motor.S); });
   canal.escolta((t, d) => { if (t === 'hola') { const nou_ = !connectat(); vistPres = Date.now(); if (!motor.S.mobils && !remot) document.body.classList.add('amb-presentador'); if (nou_ || d?.demana) { canal.envia('estat', { S: motor.S, guardat: !errorGuardat }); canal.envia('banc', motor.banc); } canal.envia('viva', { llesta, so: audio.llest }); } if (t === 'acció') motor.fes(d.a, d.d); if (t === 'adeu') vistPres = 0; });
 
@@ -99,10 +103,11 @@ export function engegaTV(canal) {
   addEventListener('beforeunload', () => canal.envia('tv-tancada'));
 
   // Bucle principal, amb reducció automàtica d'efectes si no s'arriba a un ritme fluid
+  let ultHid = performance.now(); document.addEventListener('visibilitychange', () => { ultHid = performance.now(); });
   let ant = performance.now(), acum = 0, n = 0, baix = 0;
   const bucle = t => {
-    requestAnimationFrame(bucle); const dt = Math.min(100, t - ant); ant = t; escena.dibuixa(t, dt); part.dibuixa(dt); if (!durant || motor.S.fase === 'joc') sala?.frame?.(t, dt);
-    if (!document.hidden && dt < 100) { acum += dt; if (++n === 90) { const m = acum / n; n = acum = 0; if (m > 26) { if (++baix >= 2 && escena.q > 0.46) { baix = 0; escena.qualitat(escena.q - 0.25); part.nivell = Math.max(0.3, part.nivell - 0.3); } } else baix = 0; } }
+    requestAnimationFrame(bucle); const dt = Math.min(100, t - ant); ant = t; if (!G.lleu) escena.dibuixa(t, dt); part.dibuixa(dt); if (!durant || motor.S.fase === 'joc') sala?.frame?.(t, dt);
+    if (!G.lleu && !document.hidden && t - ultHid > 3000) { acum += dt; if (++n === 90) { const m = acum / n; n = acum = 0; if (m > 26) { if (baix > 4 && m > 40 && motor.S.cfg.grafics !== 'complet') { fluid(true); return; } if (++baix >= 2 && escena.q > 0.46) { baix = 0; escena.qualitat(escena.q - 0.25); part.nivell = Math.max(0.3, part.nivell - 0.3); } } else baix = 0; } }
   }; requestAnimationFrame(bucle);
   setInterval(() => { document.body.classList.toggle('amb-presentador', connectat() && !motor.S.mobils && !remot); if (llesta && !durant) motor.tic(); }, 100);
   setInterval(() => canal.envia('viva', { llesta, so: audio.llest }), 2000);
@@ -111,6 +116,7 @@ export function engegaTV(canal) {
   const S0 = motor.S, por = $('#porta-inici'), rep = motor.represa && S0.jugadors.length;
   escena.canvia('portada'); escena.to(0.35, 3);
   por.innerHTML = `<b class="edicio">${EDICIO}</b><div><img src="${icona('anell').match(/src="([^"]+)"/)[1]}" alt=""><h1>El Torneig de l'Anell</h1>${rep ? `<p>Hi ha una partida a mitges: ${S0.jugadors.map(j => esc(j.nom)).join(', ')}.</p><button class="bt gran" data-p="continua">Continuar la partida</button><button class="bt sec" data-p="nova">Començar de nou</button>` : '<p>Puja el volum i apaga els llums.</p><button class="bt gran" data-p="entra">Entrar</button>'}<p class="soc-j" hidden>Pantalla de la tele. <a href="/admin">Admin</a> · <a href="/jugador">Sóc participant</a></p></div>`;
+  avanca(['images/anell3d.webp', 'images/raigs.webp', 'images/pergami.webp', 'images/pedra.webp', 'images/fusta.webp', 'maps/terra-mitjana.webp', ...Object.keys(OBJECTES).map(o => `icons/${o}.svg`)]);
   srv.then(si => { const a = $('.soc-j', por); if (si && a) a.hidden = false; });
   por.onclick = async e => { const b = e.target.closest('[data-p]')?.dataset.p; if (!b) return; if (b === 'nova' && !await confirma('Segur que vols esborrar la partida a mitges?')) return; await audio.engega().catch(() => {}); if (!document.fullscreenElement && innerWidth > 900 && !navigator.webdriver) ple(); if (await srv && !await entraRemot()) return; audio.so('comodi', 0.6); if (b === 'nova') { const c = motor.S.cfg; motor.S = estatInicial(); motor.S.cfg = c; } por.classList.add('fora'); setTimeout(() => por.remove(), 900); llesta = true; motor.canvi(); };
   audio.carregaPropies().then(() => audio.propies.has('inici') || audio.deWeb('inici')); // la primera música, a punt abans d'entrar

@@ -13,6 +13,7 @@ const obri = s => { const i = s.indexOf(':is('); if (i < 0) return [s]; let n = 
 css = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{};]+)\{/g, (m, s) => /^\s*@/.test(s) || !/:is\(|:has\(/.test(s) ? m : (parts(s).filter(x => !x.includes(':has(')).flatMap(x => obri(x)).join(',') || '.mai') + '{');
 css += `
 .retrat{height:calc(var(--w)*1.2)}.galeria button{position:relative}.galeria button::before{content:"";display:block;padding-top:120%}.galeria button>*{position:absolute;left:0;top:0;width:100%;height:100%}
+.et-p .bt{margin-left:50px!important}
 .t-fulles i::before{content:"";display:block;padding-top:210%}.p-inici .comenca{left:0;right:0;width:auto}
 `;
 const r = await transform(css, { loader: 'css', target: 'chrome68', minify: true }); writeFileSync(`${D}/antic/tele.css`, r.code); console.log('Fet', r.warnings.length, 'avisos', r.warnings.slice(0, 5).map(w => w.text));
